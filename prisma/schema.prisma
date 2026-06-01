@@ -1,0 +1,453 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// 1. Usuarios y Roles
+
+model Role {
+  id          BigInt    @id @default(autoincrement())
+  name        String    @unique @db.VarChar(80)
+  description String?   @db.VarChar(255)
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  deleted_at  DateTime?
+
+  users       User[]
+
+  @@map("roles")
+}
+
+model User {
+  id          BigInt    @id @default(autoincrement())
+  first_name  String    @db.VarChar(100)
+  last_name   String    @db.VarChar(100)
+  email       String    @unique @db.VarChar(150)
+  password    String    @db.VarChar(255)
+  role_id     BigInt
+  is_active   Boolean   @default(true)
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  deleted_at  DateTime?
+
+  role        Role      @relation(fields: [role_id], references: [id])
+
+  // Relations
+  registered_inhabitants   StreetInhabitant[]      @relation("RegisteredBy")
+  health_records           HealthRecord[]          @relation("RecordedBy")
+  assigned_cases           Case[]                  @relation("AssignedTo")
+  followups                CaseFollowup[]
+  reported_critical_points CriticalPoint[]         @relation("ReportedBy")
+  resolved_critical_points CriticalPoint[]         @relation("ResolvedBy")
+  registered_foundations   Foundation[]            @relation("RegisteredBy")
+  issued_vouchers          Voucher[]               @relation("IssuedBy")
+  redeemed_vouchers        Voucher[]               @relation("RedeemedBy")
+  coordinated_brigades     Brigade[]               @relation("CoordinatedBy")
+  brigade_memberships      BrigadeMember[]
+
+  @@map("users")
+}
+
+// 2. Tipos de Referencia Global
+
+model DocumentType {
+  id          BigInt    @id @default(autoincrement())
+  name        String    @unique @db.VarChar(80)
+  code        String    @unique @db.VarChar(10)
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+
+  street_inhabitants StreetInhabitant[]
+
+  @@map("document_types")
+}
+
+model Gender {
+  id          BigInt    @id @default(autoincrement())
+  name        String    @unique @db.VarChar(60)
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+
+  street_inhabitants StreetInhabitant[]
+
+  @@map("genders")
+}
+
+model HealthStatus {
+  id          BigInt    @id @default(autoincrement())
+  name        String    @unique @db.VarChar(80)
+  color_code  String    @db.VarChar(7)
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+
+  health_records HealthRecord[]
+
+  @@map("health_statuses")
+}
+
+model CaseStatus {
+  id          BigInt    @id @default(autoincrement())
+  name        String    @unique @db.VarChar(80)
+  color_code  String    @db.VarChar(7)
+  sort_order  Int       @default(0)
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+
+  cases       Case[]
+
+  @@map("case_statuses")
+}
+
+model FollowupType {
+  id          BigInt    @id @default(autoincrement())
+  name        String    @unique @db.VarChar(100)
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+
+  case_followups CaseFollowup[]
+
+  @@map("followup_types")
+}
+
+model ReportType {
+  id          BigInt    @id @default(autoincrement())
+  name        String    @unique @db.VarChar(100)
+  icon_code   String?   @db.VarChar(60)
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+
+  critical_points CriticalPoint[]
+
+  @@map("report_types")
+}
+
+model SeverityLevel {
+  id          BigInt    @id @default(autoincrement())
+  name        String    @unique @db.VarChar(60)
+  color_code  String    @db.VarChar(7)
+  level       Int       @unique
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+
+  critical_points CriticalPoint[]
+
+  @@map("severity_levels")
+}
+
+model FoundationStatus {
+  id          BigInt    @id @default(autoincrement())
+  name        String    @unique @db.VarChar(80)
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+
+  foundations Foundation[]
+
+  @@map("foundation_statuses")
+}
+
+model VoucherStatus {
+  id          BigInt    @id @default(autoincrement())
+  name        String    @unique @db.VarChar(80)
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+
+  vouchers    Voucher[]
+
+  @@map("voucher_statuses")
+}
+
+// 3. Habitantes de Calle
+
+model StreetInhabitant {
+  id                  BigInt        @id @default(autoincrement())
+  code                String        @unique @db.VarChar(20)
+  first_name          String        @db.VarChar(100)
+  last_name           String?       @db.VarChar(100)
+  document_type_id    BigInt?
+  document_number     String?       @db.VarChar(30)
+  gender_id           BigInt?
+  estimated_age       Int?
+  photo_url           String?       @db.VarChar(500)
+  biometric_ref       String?       @db.VarChar(255)
+  biometric_confidence Decimal?     @db.Decimal(5, 2)
+  registered_by       BigInt
+  created_at          DateTime      @default(now())
+  updated_at          DateTime      @updatedAt
+  deleted_at          DateTime?
+
+  document_type       DocumentType? @relation(fields: [document_type_id], references: [id])
+  gender              Gender?       @relation(fields: [gender_id], references: [id])
+  registrar           User          @relation("RegisteredBy", fields: [registered_by], references: [id])
+
+  health_records      HealthRecord[]
+  family_contacts     FamilyContact[]
+  cases               Case[]
+  vouchers            Voucher[]
+
+  @@map("street_inhabitants")
+}
+
+model HealthRecord {
+  id                     BigInt        @id @default(autoincrement())
+  street_inhabitant_id   BigInt
+  health_status_id       BigInt
+  observations           String?       @db.Text
+  has_criminal_record    Boolean       @default(false)
+  criminal_record_detail String?       @db.Text
+  eligible_for_return    Boolean       @default(false)
+  recorded_by            BigInt
+  recorded_at            DateTime
+  created_at             DateTime      @default(now())
+  updated_at             DateTime      @updatedAt
+  deleted_at             DateTime?
+
+  street_inhabitant      StreetInhabitant @relation(fields: [street_inhabitant_id], references: [id])
+  health_status          HealthStatus     @relation(fields: [health_status_id], references: [id])
+  recorder               User             @relation("RecordedBy", fields: [recorded_by], references: [id])
+
+  @@map("health_records")
+}
+
+model FamilyContact {
+  id                   BigInt    @id @default(autoincrement())
+  street_inhabitant_id BigInt
+  full_name            String    @db.VarChar(200)
+  relationship         String?   @db.VarChar(80)
+  phone                String?   @db.VarChar(20)
+  address              String?   @db.VarChar(300)
+  is_primary           Boolean   @default(false)
+  created_at           DateTime  @default(now())
+  updated_at           DateTime  @updatedAt
+  deleted_at           DateTime?
+
+  street_inhabitant    StreetInhabitant @relation(fields: [street_inhabitant_id], references: [id])
+
+  @@map("family_contacts")
+}
+
+// 4. Brigadas y Casos
+
+model Brigade {
+  id             BigInt    @id @default(autoincrement())
+  name           String    @unique @db.VarChar(120)
+  zone           String?   @db.VarChar(150)
+  coordinator_id BigInt
+  is_active      Boolean   @default(true)
+  created_at     DateTime  @default(now())
+  updated_at     DateTime  @updatedAt
+  deleted_at     DateTime?
+
+  coordinator    User      @relation("CoordinatedBy", fields: [coordinator_id], references: [id])
+
+  members        BrigadeMember[]
+  cases          Case[]
+
+  @@map("brigades")
+}
+
+model BrigadeMember {
+  id         BigInt    @id @default(autoincrement())
+  brigade_id BigInt
+  user_id    BigInt
+  joined_at  DateTime
+  left_at    DateTime?
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+
+  brigade    Brigade   @relation(fields: [brigade_id], references: [id])
+  user       User      @relation(fields: [user_id], references: [id])
+
+  @@map("brigade_members")
+}
+
+model Case {
+  id                   BigInt    @id @default(autoincrement())
+  street_inhabitant_id BigInt
+  case_status_id       BigInt
+  assigned_to          BigInt?
+  brigade_id           BigInt?
+  notes                String?   @db.Text
+  opened_at            DateTime
+  closed_at            DateTime?
+  created_at           DateTime  @default(now())
+  updated_at           DateTime  @updatedAt
+  deleted_at           DateTime?
+
+  street_inhabitant    StreetInhabitant @relation(fields: [street_inhabitant_id], references: [id])
+  case_status          CaseStatus       @relation(fields: [case_status_id], references: [id])
+  assignee             User?            @relation("AssignedTo", fields: [assigned_to], references: [id])
+  brigade              Brigade?         @relation(fields: [brigade_id], references: [id])
+
+  followups            CaseFollowup[]
+
+  @@map("cases")
+}
+
+model CaseFollowup {
+  id               BigInt    @id @default(autoincrement())
+  case_id          BigInt
+  user_id          BigInt
+  followup_type_id BigInt
+  description      String?   @db.Text
+  scheduled_at     DateTime?
+  completed_at     DateTime?
+  created_at       DateTime  @default(now())
+  updated_at       DateTime  @updatedAt
+  deleted_at       DateTime?
+
+  case             Case         @relation(fields: [case_id], references: [id])
+  user             User         @relation(fields: [user_id], references: [id])
+  followup_type    FollowupType @relation(fields: [followup_type_id], references: [id])
+
+  @@map("case_followups")
+}
+
+// 5. Mapa de Calor Ciudadano
+
+model CriticalPoint {
+  id                  BigInt        @id @default(autoincrement())
+  report_type_id      BigInt
+  severity_level_id   BigInt
+  latitude            Decimal       @db.Decimal(10, 8)
+  longitude           Decimal       @db.Decimal(11, 8)
+  address_description String?       @db.VarChar(300)
+  description         String?       @db.Text
+  is_anonymous        Boolean       @default(false)
+  reported_by         BigInt?
+  resolved_by         BigInt?
+  resolved_at         DateTime?
+  created_at          DateTime      @default(now())
+  updated_at          DateTime      @updatedAt
+  deleted_at          DateTime?
+
+  report_type         ReportType    @relation(fields: [report_type_id], references: [id])
+  severity_level      SeverityLevel @relation(fields: [severity_level_id], references: [id])
+  reporter            User?         @relation("ReportedBy", fields: [reported_by], references: [id])
+  resolver            User?         @relation("ResolvedBy", fields: [resolved_by], references: [id])
+
+  @@map("critical_points")
+}
+
+// 6. Fundaciones Aliadas
+
+model Foundation {
+  id                   BigInt    @id @default(autoincrement())
+  name                 String    @unique @db.VarChar(200)
+  address              String?   @db.VarChar(300)
+  latitude             Decimal?  @db.Decimal(10, 8)
+  longitude            Decimal?  @db.Decimal(11, 8)
+  phone                String?   @db.VarChar(20)
+  email                String?   @db.VarChar(150)
+  foundation_status_id BigInt
+  registered_by        BigInt
+  created_at           DateTime  @default(now())
+  updated_at           DateTime  @updatedAt
+  deleted_at           DateTime?
+
+  foundation_status    FoundationStatus @relation(fields: [foundation_status_id], references: [id])
+  registrar            User             @relation("RegisteredBy", fields: [registered_by], references: [id])
+
+  vouchers             Voucher[]
+  accepted_vouchers    FoundationVoucherType[]
+
+  @@map("foundations")
+}
+
+model FoundationVoucherType {
+  id              BigInt      @id @default(autoincrement())
+  foundation_id   BigInt
+  voucher_type_id BigInt
+  available_stock Int         @default(0)
+  created_at      DateTime    @default(now())
+  updated_at      DateTime    @updatedAt
+
+  foundation      Foundation  @relation(fields: [foundation_id], references: [id])
+  voucher_type    VoucherType @relation(fields: [voucher_type_id], references: [id])
+
+  @@map("foundation_voucher_types")
+}
+
+// 7. Donaciones y Bonos
+
+model VoucherType {
+  id          BigInt    @id @default(autoincrement())
+  name        String    @unique @db.VarChar(120)
+  description String?   @db.Text
+  value       Decimal   @db.Decimal(12, 2)
+  icon_code   String?   @db.VarChar(60)
+  is_active   Boolean   @default(true)
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  deleted_at  DateTime?
+
+  vouchers            Voucher[]
+  donations           Donation[]
+  accepted_by         FoundationVoucherType[]
+
+  @@map("voucher_types")
+}
+
+model Voucher {
+  id                   BigInt    @id @default(autoincrement())
+  code                 String    @unique @db.VarChar(20)
+  voucher_type_id      BigInt
+  street_inhabitant_id BigInt
+  foundation_id        BigInt
+  issued_by            BigInt
+  redeemed_by          BigInt?
+  voucher_status_id    BigInt
+  expires_at           DateTime
+  redeemed_at          DateTime?
+  created_at           DateTime  @default(now())
+  updated_at           DateTime  @updatedAt
+  deleted_at           DateTime?
+
+  voucher_type         VoucherType      @relation(fields: [voucher_type_id], references: [id])
+  street_inhabitant    StreetInhabitant @relation(fields: [street_inhabitant_id], references: [id])
+  foundation           Foundation       @relation(fields: [foundation_id], references: [id])
+  issuer               User             @relation("IssuedBy", fields: [issued_by], references: [id])
+  redeemer             User?            @relation("RedeemedBy", fields: [redeemed_by], references: [id])
+  voucher_status       VoucherStatus    @relation(fields: [voucher_status_id], references: [id])
+
+  @@map("vouchers")
+}
+
+model Donor {
+  id                BigInt    @id @default(autoincrement())
+  full_name         String    @db.VarChar(200)
+  organization_name String?   @db.VarChar(200)
+  email             String?   @db.VarChar(150)
+  phone             String?   @db.VarChar(20)
+  is_corporate      Boolean   @default(false)
+  created_at        DateTime  @default(now())
+  updated_at        DateTime  @updatedAt
+  deleted_at        DateTime?
+
+  donations         Donation[]
+
+  @@map("donors")
+}
+
+model Donation {
+  id              BigInt      @id @default(autoincrement())
+  donor_id        BigInt
+  voucher_type_id BigInt
+  quantity        Int
+  total_value     Decimal     @db.Decimal(14, 2)
+  notes           String?     @db.Text
+  donated_at      DateTime
+  created_at      DateTime    @default(now())
+  updated_at      DateTime    @updatedAt
+  deleted_at      DateTime?
+
+  donor           Donor       @relation(fields: [donor_id], references: [id])
+  voucher_type    VoucherType @relation(fields: [voucher_type_id], references: [id])
+
+  @@map("donations")
+}

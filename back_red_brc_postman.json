@@ -1,0 +1,615 @@
+{
+  "info": {
+    "_postman_id": "brc-red-solidaria-api",
+    "name": "Red Solidaria BRC API",
+    "description": "Colección completa del backend NestJS — Red Solidaria BRC.\n\n## Uso\n1. Importar este archivo en Postman.\n2. Variable `baseUrl`: http://localhost:3000\n3. Ejecutar **Auth → Login** (guarda `token` automáticamente).\n4. Probar el resto de endpoints.\n\nDocumentación: API_DOCUMENTATION.md | Swagger: {{baseUrl}}/api/docs",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "token", "value": "" },
+    { "key": "userId", "value": "1" },
+    { "key": "inhabitantId", "value": "1" },
+    { "key": "brigadeId", "value": "1" },
+    { "key": "caseId", "value": "1" },
+    { "key": "foundationId", "value": "1" },
+    { "key": "criticalPointId", "value": "1" },
+    { "key": "voucherCode", "value": "BRC-0001" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const token = pm.collectionVariables.get('token');",
+          "if (token && !pm.request.auth) {",
+          "  pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + token });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "00 - Sistema",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api"
+          }
+        },
+        {
+          "name": "Swagger UI",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/docs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 - Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  pm.collectionVariables.set('token', json.access_token);",
+                  "  if (json.user && json.user.id) {",
+                  "    pm.collectionVariables.set('userId', json.user.id);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@redsolidariabrc.org\",\n  \"password\": \"BRCadmin2026!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Me (perfil)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/me" }
+        },
+        {
+          "name": "Register usuario (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Nuevo\",\n  \"last_name\": \"Usuario\",\n  \"email\": \"nuevo.usuario@example.com\",\n  \"password\": \"SecurePass123!\",\n  \"role_id\": 3\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Users",
+      "item": [
+        {
+          "name": "Listar usuarios",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/users?role_id=",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"],
+              "query": [{ "key": "role_id", "value": "", "disabled": true }]
+            }
+          }
+        },
+        {
+          "name": "Obtener usuario por ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/users/{{userId}}" }
+        },
+        {
+          "name": "Crear usuario",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Operador\",\n  \"last_name\": \"Campo\",\n  \"email\": \"operador@example.com\",\n  \"password\": \"Operador123!\",\n  \"role_id\": 3\n}"
+            },
+            "url": "{{baseUrl}}/api/users"
+          }
+        },
+        {
+          "name": "Actualizar usuario",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/users/{{userId}}"
+          }
+        },
+        {
+          "name": "Eliminar usuario",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/users/{{userId}}" }
+        }
+      ]
+    },
+    {
+      "name": "03 - Catalogs",
+      "item": [
+        { "name": "Roles", "request": { "method": "GET", "url": "{{baseUrl}}/api/catalogs/roles" } },
+        { "name": "Genders", "request": { "method": "GET", "url": "{{baseUrl}}/api/catalogs/genders" } },
+        { "name": "Document Types", "request": { "method": "GET", "url": "{{baseUrl}}/api/catalogs/document-types" } },
+        { "name": "Health Statuses", "request": { "method": "GET", "url": "{{baseUrl}}/api/catalogs/health-statuses" } },
+        { "name": "Case Statuses", "request": { "method": "GET", "url": "{{baseUrl}}/api/catalogs/case-statuses" } },
+        { "name": "Followup Types", "request": { "method": "GET", "url": "{{baseUrl}}/api/catalogs/followup-types" } },
+        { "name": "Report Types", "request": { "method": "GET", "url": "{{baseUrl}}/api/catalogs/report-types" } },
+        { "name": "Severity Levels", "request": { "method": "GET", "url": "{{baseUrl}}/api/catalogs/severity-levels" } },
+        { "name": "Foundation Statuses", "request": { "method": "GET", "url": "{{baseUrl}}/api/catalogs/foundation-statuses" } },
+        { "name": "Voucher Statuses", "request": { "method": "GET", "url": "{{baseUrl}}/api/catalogs/voucher-statuses" } },
+        {
+          "name": "Crear ítem catálogo (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ejemplo\"\n}" },
+            "url": "{{baseUrl}}/api/catalogs/genders"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Street Inhabitants",
+      "item": [
+        {
+          "name": "Listar habitantes",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/street-inhabitants?search=&gender_id=",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "street-inhabitants"],
+              "query": [
+                { "key": "search", "value": "", "disabled": true },
+                { "key": "gender_id", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear habitante",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.id) pm.collectionVariables.set('inhabitantId', json.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Juan\",\n  \"last_name\": \"Pérez\",\n  \"document_type_id\": 1,\n  \"document_number\": \"12345678\",\n  \"gender_id\": 1,\n  \"estimated_age\": 45\n}"
+            },
+            "url": "{{baseUrl}}/api/street-inhabitants"
+          }
+        },
+        {
+          "name": "Obtener habitante por ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/street-inhabitants/{{inhabitantId}}" }
+        },
+        {
+          "name": "Actualizar habitante",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"estimated_age\": 46\n}" },
+            "url": "{{baseUrl}}/api/street-inhabitants/{{inhabitantId}}"
+          }
+        },
+        {
+          "name": "Eliminar habitante",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/street-inhabitants/{{inhabitantId}}" }
+        },
+        {
+          "name": "Listar health records",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/street-inhabitants/{{inhabitantId}}/health-records" }
+        },
+        {
+          "name": "Crear health record",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"health_status_id\": 1,\n  \"observations\": \"Estable\",\n  \"has_criminal_record\": false,\n  \"eligible_for_return\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/street-inhabitants/{{inhabitantId}}/health-records"
+          }
+        },
+        {
+          "name": "Listar family contacts",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/street-inhabitants/{{inhabitantId}}/family-contacts" }
+        },
+        {
+          "name": "Crear family contact",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Ana Pérez\",\n  \"relationship\": \"Hermana\",\n  \"phone\": \"3001234567\",\n  \"is_primary\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/street-inhabitants/{{inhabitantId}}/family-contacts"
+          }
+        },
+        {
+          "name": "Subir foto (biometría)",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [{ "key": "photo", "type": "file", "src": "" }]
+            },
+            "url": "{{baseUrl}}/api/street-inhabitants/{{inhabitantId}}/photo"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Brigades",
+      "item": [
+        {
+          "name": "Listar brigadas",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/brigades" }
+        },
+        {
+          "name": "Crear brigada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.id) pm.collectionVariables.set('brigadeId', json.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Brigada Norte\",\n  \"zone\": \"Centro Piedecuesta\",\n  \"coordinator_id\": 2\n}"
+            },
+            "url": "{{baseUrl}}/api/brigades"
+          }
+        },
+        {
+          "name": "Actualizar brigada",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"zone\": \"Zona actualizada\"\n}" },
+            "url": "{{baseUrl}}/api/brigades/{{brigadeId}}"
+          }
+        },
+        {
+          "name": "Agregar miembro",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"user_id\": 3\n}" },
+            "url": "{{baseUrl}}/api/brigades/{{brigadeId}}/members"
+          }
+        },
+        {
+          "name": "Remover miembro",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/brigades/{{brigadeId}}/members/{{userId}}" }
+        }
+      ]
+    },
+    {
+      "name": "06 - Cases",
+      "item": [
+        {
+          "name": "Listar casos",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/cases",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "cases"],
+              "query": [
+                { "key": "case_status_id", "value": "", "disabled": true },
+                { "key": "assigned_to", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Abrir caso",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.id) pm.collectionVariables.set('caseId', json.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"street_inhabitant_id\": 1,\n  \"case_status_id\": 1,\n  \"assigned_to\": 3,\n  \"brigade_id\": 1,\n  \"notes\": \"Primer contacto\"\n}"
+            },
+            "url": "{{baseUrl}}/api/cases"
+          }
+        },
+        {
+          "name": "Actualizar caso",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"case_status_id\": 2,\n  \"notes\": \"En seguimiento\"\n}"
+            },
+            "url": "{{baseUrl}}/api/cases/{{caseId}}"
+          }
+        },
+        {
+          "name": "Listar followups",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/cases/{{caseId}}/followups" }
+        },
+        {
+          "name": "Crear followup",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"followup_type_id\": 1,\n  \"description\": \"Visita psicosocial\",\n  \"scheduled_at\": \"2026-06-10T10:00:00.000Z\"\n}"
+            },
+            "url": "{{baseUrl}}/api/cases/{{caseId}}/followups"
+          }
+        },
+        {
+          "name": "Completar followup",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"description\": \"Visita completada\"\n}" },
+            "url": "{{baseUrl}}/api/cases/followups/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Critical Points",
+      "item": [
+        {
+          "name": "Listar puntos críticos",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/critical-points?resolved=false",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "critical-points"],
+              "query": [{ "key": "resolved", "value": "false" }]
+            }
+          }
+        },
+        {
+          "name": "Obtener punto por ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/critical-points/{{criticalPointId}}" }
+        },
+        {
+          "name": "Reportar (anónimo)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"report_type_id\": 1,\n  \"severity_level_id\": 2,\n  \"latitude\": 7.0833,\n  \"longitude\": -73.05,\n  \"address_description\": \"Parque principal\",\n  \"description\": \"Reporte anónimo de prueba\",\n  \"is_anonymous\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/critical-points"
+          }
+        },
+        {
+          "name": "Reportar (autenticado)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"report_type_id\": 1,\n  \"severity_level_id\": 1,\n  \"latitude\": 7.0840,\n  \"longitude\": -73.0510,\n  \"description\": \"Reporte ciudadano identificado\"\n}"
+            },
+            "url": "{{baseUrl}}/api/critical-points/authenticated"
+          }
+        },
+        {
+          "name": "Resolver punto crítico",
+          "request": { "method": "PATCH", "url": "{{baseUrl}}/api/critical-points/{{criticalPointId}}/resolve" }
+        }
+      ]
+    },
+    {
+      "name": "08 - Foundations",
+      "item": [
+        {
+          "name": "Listar fundaciones",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/foundations" }
+        },
+        {
+          "name": "Obtener fundación",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/foundations/{{foundationId}}" }
+        },
+        {
+          "name": "Crear fundación",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Fundación Esperanza\",\n  \"address\": \"Carrera 15 #20-10\",\n  \"latitude\": 7.08,\n  \"longitude\": -73.04,\n  \"phone\": \"6071234567\",\n  \"email\": \"contacto@esperanza.org\",\n  \"foundation_status_id\": 1\n}"
+            },
+            "url": "{{baseUrl}}/api/foundations"
+          }
+        },
+        {
+          "name": "Actualizar fundación",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"6079998888\"\n}" },
+            "url": "{{baseUrl}}/api/foundations/{{foundationId}}"
+          }
+        },
+        {
+          "name": "Configurar stock de bonos",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"voucher_type_id\": 1,\n  \"available_stock\": 50\n}" },
+            "url": "{{baseUrl}}/api/foundations/{{foundationId}}/voucher-stock"
+          }
+        },
+        {
+          "name": "Eliminar fundación",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/foundations/{{foundationId}}" }
+        }
+      ]
+    },
+    {
+      "name": "09 - Vouchers",
+      "item": [
+        {
+          "name": "Listar bonos",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/vouchers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "vouchers"],
+              "query": [
+                { "key": "foundation_id", "value": "", "disabled": true },
+                { "key": "status_id", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Buscar bono por código",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/vouchers/code/{{voucherCode}}" }
+        },
+        {
+          "name": "Emitir bono",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.code) pm.collectionVariables.set('voucherCode', json.code);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"voucher_type_id\": 1,\n  \"street_inhabitant_id\": 1,\n  \"foundation_id\": 1,\n  \"expires_at\": \"2026-12-31T23:59:59.000Z\"\n}"
+            },
+            "url": "{{baseUrl}}/api/vouchers"
+          }
+        },
+        {
+          "name": "Redimir bono",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/vouchers/code/{{voucherCode}}/redeem" }
+        }
+      ]
+    },
+    {
+      "name": "10 - Donations",
+      "item": [
+        {
+          "name": "Listar donaciones",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/donations" }
+        },
+        {
+          "name": "Métricas de impacto",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/donations/metrics" }
+        },
+        {
+          "name": "Registrar donante",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Donante Ejemplo\",\n  \"email\": \"donante@example.com\",\n  \"is_corporate\": false\n}"
+            },
+            "url": "{{baseUrl}}/api/donations/donors"
+          }
+        },
+        {
+          "name": "Registrar donación",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"donor_id\": 1,\n  \"voucher_type_id\": 1,\n  \"quantity\": 10,\n  \"total_value\": 250000,\n  \"notes\": \"Donación de prueba\"\n}"
+            },
+            "url": "{{baseUrl}}/api/donations"
+          }
+        }
+      ]
+    }
+  ]
+}
